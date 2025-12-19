@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Market Analysis & Alert System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-chart-line"></i> Stock Market Analysis & Alert System</h1>
+            <p class="subtitle">Real-time technical analysis and trading signals</p>
+        </header>
+
+        <div class="main-content">
+            <div class="left-panel">
+                <div class="search-section">
+                    <div class="input-group">
+                        <i class="fas fa-search"></i>
+                        <div class="search-wrapper">
+                            <input type="text" id="symbolInput" placeholder="Search stocks (e.g., AAPL, Apple, Microsoft)" autocomplete="off" />
+                            <div id="searchSuggestions" class="search-suggestions"></div>
+                        </div>
+                        <button id="searchBtn"><i class="fas fa-arrow-right"></i> Analyze</button>
+                    </div>
+                    <div id="popularStocks" class="popular-stocks">
+                        <span class="popular-label"><i class="fas fa-fire"></i> Popular:</span>
+                        <div id="popularStocksList" class="popular-stocks-list"></div>
+                    </div>
+                </div>
+
+                <div class="top-stocks-section">
+                    <div class="top-stocks-tabs">
+                        <button class="top-stock-tab active" data-category="gainers">
+                            <i class="fas fa-arrow-up"></i> Top Gainers
+                        </button>
+                        <button class="top-stock-tab" data-category="losers">
+                            <i class="fas fa-arrow-down"></i> Top Losers
+                        </button>
+                        <button class="top-stock-tab" data-category="active">
+                            <i class="fas fa-chart-line"></i> Most Active
+                        </button>
+                    </div>
+                    <div id="topStocksList" class="top-stocks-list">
+                        <div class="loading-stocks">
+                            <i class="fas fa-spinner fa-spin"></i> Loading...
+                        </div>
+                    </div>
+                </div>
+
+                <div id="stockInfo" class="stock-info-card" style="display: none;">
+                    <div class="card-header">
+                        <h2 id="stockName"></h2>
+                        <span id="stockSymbol" class="symbol-badge"></span>
+                    </div>
+                    <div class="price-section">
+                        <div class="current-price">
+                            <span class="label">Current Price</span>
+                            <span id="currentPrice" class="price-value">$0.00</span>
+                        </div>
+                        <div id="signalBadge" class="signal-badge">
+                            <span id="signalText">HOLD</span>
+                        </div>
+                    </div>
+                    <div class="stock-details">
+                        <div class="detail-item">
+                            <i class="fas fa-building"></i>
+                            <span id="stockSector"></span>
+                        </div>
+                        <div class="detail-item">
+                            <i class="fas fa-industry"></i>
+                            <span id="stockIndustry"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="indicatorsPanel" class="indicators-panel" style="display: none;">
+                    <h3><i class="fas fa-chart-bar"></i> Technical Indicators</h3>
+                    <div class="indicators-grid">
+                        <div class="indicator-card">
+                            <span class="indicator-label">RSI</span>
+                            <span id="rsiValue" class="indicator-value">-</span>
+                        </div>
+                        <div class="indicator-card">
+                            <span class="indicator-label">SMA (20)</span>
+                            <span id="smaShortValue" class="indicator-value">-</span>
+                        </div>
+                        <div class="indicator-card">
+                            <span class="indicator-label">SMA (50)</span>
+                            <span id="smaLongValue" class="indicator-value">-</span>
+                        </div>
+                        <div class="indicator-card">
+                            <span class="indicator-label">MACD</span>
+                            <span id="macdValue" class="indicator-value">-</span>
+                        </div>
+                        <div class="indicator-card">
+                            <span class="indicator-label">Support</span>
+                            <span id="supportValue" class="indicator-value">-</span>
+                        </div>
+                        <div class="indicator-card">
+                            <span class="indicator-label">Resistance</span>
+                            <span id="resistanceValue" class="indicator-value">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="signalReasons" class="signal-reasons" style="display: none;">
+                    <h3><i class="fas fa-lightbulb"></i> Analysis Reasons</h3>
+                    <div id="reasonsList" class="reasons-list"></div>
+                    <div class="score-section">
+                        <div class="score-item buy-score">
+                            <i class="fas fa-arrow-up"></i>
+                            <span>Buy Score: <strong id="buyScore">0</strong></span>
+                        </div>
+                        <div class="score-item sell-score">
+                            <i class="fas fa-arrow-down"></i>
+                            <span>Sell Score: <strong id="sellScore">0</strong></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="right-panel">
+                <div id="alertsPanel" class="alerts-panel">
+                    <div class="panel-header">
+                        <h3><i class="fas fa-bell"></i> Recent Alerts</h3>
+                        <div style="display: flex; gap: 10px; align-items: center;">
+                            <a href="/alerts" class="refresh-btn" style="text-decoration: none; display: flex; align-items: center; gap: 5px;">
+                                <i class="fas fa-history"></i> History
+                            </a>
+                            <button id="refreshAlertsBtn" class="refresh-btn"><i class="fas fa-sync-alt"></i></button>
+                        </div>
+                    </div>
+                    <div id="alertsList" class="alerts-list">
+                        <div class="empty-state">
+                            <i class="fas fa-inbox"></i>
+                            <p>No alerts yet</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="chartsContainer" class="charts-container" style="display: none;">
+                    <div class="chart-tabs">
+                        <button class="tab-btn active" data-chart="price">Price Chart</button>
+                        <button class="tab-btn" data-chart="rsi">RSI</button>
+                        <button class="tab-btn" data-chart="macd">MACD</button>
+                        <button class="tab-btn" data-chart="bollinger">Bollinger Bands</button>
+                    </div>
+                    <div id="chartDiv" class="chart-div"></div>
+                </div>
+
+                <div class="terms-section">
+                    <div class="terms-header">
+                        <h3><i class="fas fa-book"></i> Technical Terms Explained</h3>
+                        <button id="toggleTermsBtn" class="toggle-terms-btn">
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                    </div>
+                    <div id="termsContent" class="terms-content" style="display: none;">
+                        <div class="term-item">
+                            <h4><i class="fas fa-chart-line"></i> SMA (Simple Moving Average)</h4>
+                            <p>The average price of a stock over a specific period. SMA (20) uses 20 days, SMA (50) uses 50 days. When short-term SMA crosses above long-term SMA, it's considered bullish.</p>
+                        </div>
+                        <div class="term-item">
+                            <h4><i class="fas fa-chart-area"></i> EMA (Exponential Moving Average)</h4>
+                            <p>Similar to SMA but gives more weight to recent prices. It reacts faster to price changes, making it more sensitive to current market conditions.</p>
+                        </div>
+                        <div class="term-item">
+                            <h4><i class="fas fa-tachometer-alt"></i> RSI (Relative Strength Index)</h4>
+                            <p>A momentum oscillator that measures the speed and magnitude of price changes. Values range from 0 to 100. RSI above 70 indicates overbought conditions (potential sell signal), while RSI below 30 indicates oversold conditions (potential buy signal).</p>
+                        </div>
+                        <div class="term-item">
+                            <h4><i class="fas fa-exchange-alt"></i> MACD (Moving Average Convergence Divergence)</h4>
+                            <p>A trend-following momentum indicator that shows the relationship between two moving averages. When MACD crosses above the signal line, it's a bullish signal. When it crosses below, it's bearish. The histogram shows the difference between MACD and signal line.</p>
+                        </div>
+                        <div class="term-item">
+                            <h4><i class="fas fa-compress-alt"></i> Bollinger Bands</h4>
+                            <p>Consists of three lines: a middle band (SMA), an upper band, and a lower band. The bands expand and contract based on volatility. When price touches the upper band, it may be overbought. When it touches the lower band, it may be oversold.</p>
+                        </div>
+                        <div class="term-item">
+                            <h4><i class="fas fa-hand-paper"></i> Support Level</h4>
+                            <p>A price level where a stock tends to find buying interest and bounce back up. It acts as a floor preventing the price from falling further. Breaking below support can indicate a bearish trend.</p>
+                        </div>
+                        <div class="term-item">
+                            <h4><i class="fas fa-hand-rock"></i> Resistance Level</h4>
+                            <p>A price level where a stock tends to find selling pressure and reverse downward. It acts as a ceiling preventing the price from rising further. Breaking above resistance can indicate a bullish trend.</p>
+                        </div>
+                        <div class="term-item">
+                            <h4><i class="fas fa-shopping-cart"></i> Buy Signal</h4>
+                            <p>Generated when multiple technical indicators suggest the stock price may rise. Common conditions include: RSI below 30, price near support, moving average crossovers, and MACD bullish signals.</p>
+                        </div>
+                        <div class="term-item">
+                            <h4><i class="fas fa-dollar-sign"></i> Sell Signal</h4>
+                            <p>Generated when multiple technical indicators suggest the stock price may fall. Common conditions include: RSI above 70, price near resistance, moving average crossovers, and MACD bearish signals.</p>
+                        </div>
+                        <div class="term-item">
+                            <h4><i class="fas fa-pause-circle"></i> Hold Signal</h4>
+                            <p>Indicates that the technical analysis shows mixed signals or no clear trend. It's recommended to wait for more clarity before making a trading decision.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="loadingOverlay" class="loading-overlay" style="display: none;">
+        <div class="spinner">
+            <i class="fas fa-spinner fa-spin"></i>
+            <p>Loading stock data...</p>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
+
